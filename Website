@@ -1,0 +1,694 @@
+```jsx
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useScroll, useTransform, animate } from 'framer-motion';
+import p5 from 'p5';
+
+const App = () => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [activeSection, setActiveSection] = useState(0);
+  const [email, setEmail] = useState('');
+  const heroRef = useRef(null);
+  const featuresRef = useRef(null);
+  const testimonialsRef = useRef(null);
+  const pricingRef = useRef(null);
+
+  const { scrollY } = useScroll();
+  const heroY = useTransform(scrollY, [0, 500], [0, -100]);
+  const heroOpacity = useTransform(scrollY, [0, 300], [1, 0.3]);
+  const featuresY = useTransform(scrollY, [400, 800], [50, 0]);
+  const featuresOpacity = useTransform(scrollY, [400, 600], [0, 1]);
+  const testimonialsY = useTransform(scrollY, [800, 1200], [50, 0]);
+  const testimonialsOpacity = useTransform(scrollY, [800, 1000], [0, 1]);
+
+  useEffect(() => {
+    setIsLoaded(true);
+    
+    const handleScroll = () => {
+      const scrollPosition = window.scrollY;
+      const sections = [heroRef, featuresRef, testimonialsRef, pricingRef];
+      
+      for (let i = 0; i < sections.length; i++) {
+        if (sections[i].current) {
+          const offsetTop = sections[i].current.offsetTop - 200;
+          const height = sections[i].current.offsetHeight;
+          
+          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + height) {
+            setActiveSection(i);
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Create p5 sketch for generative background
+  useEffect(() => {
+    const sketch = (p) => {
+      let particles = [];
+      const TOTAL_PARTICLES = 50;
+      
+      p.setup = () => {
+        const canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+        canvas.position(0, 0);
+        canvas.style('z-index', '-1');
+        
+        for (let i = 0; i < TOTAL_PARTICLES; i++) {
+          particles.push({
+            x: p.random(p.width),
+            y: p.random(p.height),
+            size: p.random(2, 6),
+            speedX: p.random(-1, 1),
+            speedY: p.random(-1, 1),
+            alpha: p.random(100, 200)
+          });
+        }
+        
+        p.frameRate(60);
+      };
+      
+      p.windowResized = () => {
+        p.resizeCanvas(p.windowWidth, p.windowHeight);
+      };
+      
+      p.draw = () => {
+        p.background(8, 15, 30);
+        
+        p.stroke(72, 138, 224, 150);
+        p.strokeWeight(1);
+        p.noFill();
+        
+        // Draw connecting lines
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance < 150) {
+              const alpha = p.map(distance, 0, 150, 150, 0);
+              p.stroke(72, 138, 224, alpha);
+              p.line(particles[i].x, particles[i].y, particles[j].x, particles[j].y);
+            }
+          }
+        }
+        
+        // Update and draw particles
+        p.fill(72, 138, 224, 200);
+        p.noStroke();
+        
+        for (let i = 0; i < particles.length; i++) {
+          const ptc = particles[i];
+          
+          ptc.x += ptc.speedX;
+          ptc.y += ptc.speedY;
+          
+          // Wrap around screen
+          if (ptc.x < 0) ptc.x = p.width;
+          if (ptc.x > p.width) ptc.x = 0;
+          if (ptc.y < 0) ptc.y = p.height;
+          if (ptc.y > p.height) ptc.y = 0;
+          
+          p.ellipse(ptc.x, ptc.y, ptc.size);
+        }
+        
+        // Add subtle glow effect
+        p.fill(72, 138, 224, 30);
+        p.ellipse(p.mouseX, p.mouseY, 200, 200);
+      };
+    };
+    
+    const myP5 = new p5(sketch);
+    
+    return () => {
+      myP5.remove();
+    };
+  }, []);
+
+  const handleEmailSubmit = (e) => {
+    e.preventDefault();
+    if (email && email.includes('@')) {
+      alert('Thank you for your interest! We\'ll contact you soon with more information about CopySync.');
+      setEmail('');
+    } else {
+      alert('Please enter a valid email address');
+    }
+  };
+
+  const scrollToSection = (ref) => {
+    ref.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
+      {/* Header */}
+      <motion.header 
+        initial={{ y: -100 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="fixed top-0 w-full z-50 backdrop-blur-md bg-slate-950/80 border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+              CopySync
+            </span>
+          </div>
+          
+          <nav className="hidden md:flex space-x-8">
+            <button 
+              onClick={() => scrollToSection(heroRef)}
+              className={`text-sm transition-colors duration-300 ${activeSection === 0 ? 'text-blue-400' : 'text-slate-300 hover:text-white'}`}
+            >
+              Home
+            </button>
+            <button 
+              onClick={() => scrollToSection(featuresRef)}
+              className={`text-sm transition-colors duration-300 ${activeSection === 1 ? 'text-blue-400' : 'text-slate-300 hover:text-white'}`}
+            >
+              Features
+            </button>
+            <button 
+              onClick={() => scrollToSection(testimonialsRef)}
+              className={`text-sm transition-colors duration-300 ${activeSection === 2 ? 'text-blue-400' : 'text-slate-300 hover:text-white'}`}
+            >
+              Testimonials
+            </button>
+            <button 
+              onClick={() => scrollToSection(pricingRef)}
+              className={`text-sm transition-colors duration-300 ${activeSection === 3 ? 'text-blue-400' : 'text-slate-300 hover:text-white'}`}
+            >
+              Pricing
+            </button>
+          </nav>
+          
+          <button className="bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl">
+            Get Started
+          </button>
+        </div>
+      </motion.header>
+
+      {/* Hero Section */}
+      <motion.section
+        ref={heroRef}
+        style={{ y: heroY, opacity: heroOpacity }}
+        className="min-h-screen flex items-center justify-center relative pt-20"
+      >
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isLoaded ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="mb-8"
+          >
+            <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+              <span className="bg-gradient-to-r from-white via-blue-200 to-blue-400 bg-clip-text text-transparent">
+                Super Charge
+              </span>
+              <br />
+              <span className="text-slate-300">Your Productivity</span>
+            </h1>
+            <p className="text-xl md:text-2xl text-slate-300 mb-12 max-w-3xl mx-auto leading-relaxed">
+              Experience the future of workflow automation with CopySync's revolutionary AI-powered platform. 
+              Streamline complex processes, eliminate manual tasks, and elevate your vision with precision.
+            </p>
+          </motion.div>
+
+          {/* Lead Capture Form */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isLoaded ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-8 max-w-2xl mx-auto border border-slate-800 shadow-2xl"
+          >
+            <h3 className="text-2xl font-semibold mb-6 text-center">Start Your Journey</h3>
+            <form onSubmit={handleEmailSubmit} className="space-y-6">
+              <div className="relative">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your business email"
+                  className="w-full px-6 py-4 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-300 text-lg"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white font-semibold py-4 px-8 rounded-xl text-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
+              >
+                Get Early Access
+              </button>
+            </form>
+            <p className="text-sm text-slate-400 mt-4">
+              Join 5,000+ tech innovators already transforming their workflows
+            </p>
+          </motion.div>
+
+          {/* Trust Indicators */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isLoaded ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            className="flex flex-wrap justify-center items-center gap-8 mt-12 opacity-70"
+          >
+            <div className="flex items-center space-x-2">
+              <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm">Enterprise Security</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm">SOC 2 Certified</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm">99.9% Uptime</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <svg className="w-5 h-5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              <span className="text-sm">GDPR Compliant</span>
+            </div>
+          </motion.div>
+        </div>
+      </motion.section>
+
+      {/* Features Section */}
+      <motion.section
+        ref={featuresRef}
+        style={{ y: featuresY, opacity: featuresOpacity }}
+        className="py-32 relative"
+      >
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="text-center mb-20"
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+                Streamline Your Workflows
+              </span>
+            </h2>
+            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
+              Harness the power of AI-driven automation to transform your daily operations. 
+              CopySync intelligently adapts to your unique workflow patterns.
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                title: "AI-Powered Automation",
+                description: "Our advanced machine learning algorithms analyze your workflow patterns and suggest optimal automation paths, reducing manual effort by up to 70%.",
+                icon: "⚡"
+              },
+              {
+                title: "Real-time Collaboration",
+                description: "Seamlessly collaborate with team members across different time zones with our synchronized workflow environment that updates in real-time.",
+                icon: "🌐"
+              },
+              {
+                title: "Predictive Analytics",
+                description: "Leverage predictive insights to anticipate bottlenecks and optimize resource allocation before issues arise, ensuring smooth operations.",
+                icon: "📊"
+              }
+            ].map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.2 }}
+                className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-8 border border-slate-800 hover:border-blue-500/50 transition-all duration-300 hover:transform hover:scale-105"
+              >
+                <div className="text-4xl mb-4">{feature.icon}</div>
+                <h3 className="text-2xl font-semibold mb-4">{feature.title}</h3>
+                <p className="text-slate-300 leading-relaxed">{feature.description}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Data Visualization */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, delay: 0.4 }}
+            className="mt-24 bg-slate-900/50 backdrop-blur-lg rounded-2xl p-8 border border-slate-800"
+          >
+            <h3 className="text-2xl font-semibold mb-8 text-center">Performance Metrics</h3>
+            <div className="grid md:grid-cols-4 gap-8">
+              {[
+                { label: "Time Saved", value: "68%", description: "Average time reduction" },
+                { label: "Error Reduction", value: "92%", description: "Fewer manual mistakes" },
+                { label: "Team Efficiency", value: "3.2x", description: "Increased output" },
+                { label: "ROI", value: "4.7x", description: "Return on investment" }
+              ].map((metric, index) => (
+                <div key={index} className="text-center">
+                  <div className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent mb-2">
+                    {metric.value}
+                  </div>
+                  <div className="font-semibold text-slate-200 mb-1">{metric.label}</div>
+                  <div className="text-sm text-slate-400">{metric.description}</div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      </motion.section>
+
+      {/* Testimonials Section */}
+      <motion.section
+        ref={testimonialsRef}
+        style={{ y: testimonialsY, opacity: testimonialsOpacity }}
+        className="py-32 relative"
+      >
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="text-center mb-20"
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+                Trusted by Innovators
+              </span>
+            </h2>
+            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
+              Join leading technology companies that have transformed their operations with CopySync
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                name: "Sarah Chen",
+                role: "CTO, TechFlow",
+                image: "https://placehold.co/80x80/488AE0/FFFFFF?text=SC",
+                quote: "CopySync has revolutionized our development workflow. We've reduced deployment time by 65% and eliminated countless manual processes."
+              },
+              {
+                name: "Marcus Rodriguez",
+                role: "Product Director, InnovateX",
+                image: "https://placehold.co/80x80/488AE0/FFFFFF?text=MR",
+                quote: "The AI-powered insights have helped us anticipate bottlenecks before they occur. Our team productivity has never been higher."
+              },
+              {
+                name: "Aisha Patel",
+                role: "Operations Lead, FutureLabs",
+                image: "https://placehold.co/80x80/488AE0/FFFFFF?text=AP",
+                quote: "Implementation was seamless, and the ROI was evident within weeks. CopySync is the future of workflow optimization."
+              }
+            ].map((testimonial, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.2 }}
+                className="bg-slate-900/50 backdrop-blur-lg rounded-2xl p-8 border border-slate-800 hover:border-blue-500/50 transition-all duration-300"
+              >
+                <div className="flex items-center mb-6">
+                  <img 
+                    src={testimonial.image} 
+                    alt={testimonial.name}
+                    className="w-12 h-12 rounded-full mr-4"
+                  />
+                  <div>
+                    <div className="font-semibold">{testimonial.name}</div>
+                    <div className="text-sm text-slate-400">{testimonial.role}</div>
+                  </div>
+                </div>
+                <p className="text-slate-300 italic">"{testimonial.quote}"</p>
+                <div className="flex text-yellow-400 mt-4">
+                  {[...Array(5)].map((_, i) => (
+                    <svg key={i} className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                  ))}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Pricing Section */}
+      <motion.section
+        ref={pricingRef}
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="py-32"
+      >
+        <div className="max-w-7xl mx-auto px-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="text-center mb-20"
+          >
+            <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+                Choose Your Plan
+              </span>
+            </h2>
+            <p className="text-xl text-slate-300 max-w-3xl mx-auto">
+              Flexible pricing options to fit your team's needs and scale with your success
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                name: "Starter",
+                price: "$29",
+                period: "/month",
+                description: "Perfect for individuals and small teams",
+                features: [
+                  "Up to 5 team members",
+                  "10 workflow automations",
+                  "Basic analytics",
+                  "Email support",
+                  "Standard security"
+                ],
+                cta: "Get Started",
+                popular: false
+              },
+              {
+                name: "Professional",
+                price: "$79",
+                period: "/month",
+                description: "Ideal for growing teams",
+                features: [
+                  "Up to 25 team members",
+                  "Unlimited workflow automations",
+                  "Advanced analytics",
+                  "Priority support",
+                  "Enhanced security",
+                  "API access",
+                  "Custom integrations"
+                ],
+                cta: "Most Popular",
+                popular: true
+              },
+              {
+                name: "Enterprise",
+                price: "Custom",
+                period: "",
+                description: "For large organizations with complex needs",
+                features: [
+                  "Unlimited team members",
+                  "Advanced AI capabilities",
+                  "Dedicated account manager",
+                  "24/7 premium support",
+                  "Enterprise-grade security",
+                  "Custom development",
+                  "On-premise options",
+                  "SLA guarantees"
+                ],
+                cta: "Contact Sales",
+                popular: false
+              }
+            ].map((plan, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.2 }}
+                className={`relative bg-slate-900/50 backdrop-blur-lg rounded-2xl p-8 border transition-all duration-300 ${
+                  plan.popular 
+                    ? "border-blue-500/50 shadow-2xl scale-105 md:scale-110" 
+                    : "border-slate-800 hover:border-blue-500/50"
+                }`}
+              >
+                {plan.popular && (
+                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                    <span className="bg-gradient-to-r from-blue-600 to-blue-800 text-white px-4 py-1 rounded-full text-sm font-medium">
+                      MOST POPULAR
+                    </span>
+                  </div>
+                )}
+                <div className="text-center mb-8">
+                  <h3 className="text-2xl font-semibold mb-2">{plan.name}</h3>
+                  <div className="flex items-baseline justify-center mb-2">
+                    <span className="text-4xl font-bold">{plan.price}</span>
+                    {plan.period && <span className="text-slate-400 ml-1">{plan.period}</span>}
+                  </div>
+                  <p className="text-slate-400">{plan.description}</p>
+                </div>
+                <ul className="space-y-4 mb-8">
+                  {plan.features.map((feature, featureIndex) => (
+                    <li key={featureIndex} className="flex items-center">
+                      <svg className="w-5 h-5 text-blue-500 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                      <span className="text-slate-300">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button className={`w-full py-3 px-6 rounded-xl font-medium transition-all duration-300 transform hover:scale-105 ${
+                  plan.popular
+                    ? "bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white shadow-lg hover:shadow-xl"
+                    : "bg-slate-800 hover:bg-slate-700 text-white border border-slate-700"
+                }`}>
+                  {plan.cta}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
+      {/* CTA Section */}
+      <motion.section
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="py-24 bg-gradient-to-b from-slate-900/50 to-slate-950"
+      >
+        <div className="max-w-4xl mx-auto text-center px-6">
+          <h2 className="text-4xl md:text-5xl font-bold mb-6">
+            <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
+              Ready to Elevate Your Vision?
+            </span>
+          </h2>
+          <p className="text-xl text-slate-300 mb-12">
+            Join thousands of tech enthusiasts who are already transforming their workflows with CopySync. 
+            Start your free trial today and experience the future of productivity.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-6 justify-center">
+            <button className="bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white px-8 py-4 rounded-xl text-lg font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl">
+              Start Free Trial
+            </button>
+            <button className="bg-transparent border border-slate-600 hover:border-blue-500 text-white px-8 py-4 rounded-xl text-lg font-medium transition-all duration-300 hover:bg-slate-800/50">
+              Schedule Demo
+            </button>
+          </div>
+          
+          <p className="text-sm text-slate-400 mt-8">
+            No credit card required • 14-day free trial • Cancel anytime
+          </p>
+        </div>
+      </motion.section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900/50 border-t border-slate-800 py-16">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid md:grid-cols-4 gap-8 mb-12">
+            <div>
+              <div className="flex items-center space-x-2 mb-4">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                  </svg>
+                </div>
+                <span className="text-xl font-bold">CopySync</span>
+              </div>
+              <p className="text-slate-400 mb-4">
+                Revolutionizing workflow automation with AI-powered solutions for the modern enterprise.
+              </p>
+              <div className="flex space-x-4">
+                {['twitter', 'linkedin', 'github'].map((social) => (
+                  <a key={social} href="#" className="text-slate-400 hover:text-blue-400 transition-colors duration-300">
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.167 6.839 9.49.5.092.682-.217.682-.48 0-.237-.008-.866-.013-1.7-2.782.605-3.369-1.342-3.369-1.342-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.268 2.75 1.026A9.578 9.578 0 0112 6.836c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.026 2.747-1.026.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.161 22 16.416 22 12c0-5.523-4.477-10-10-10z"/>
+                    </svg>
+                  </a>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Product</h3>
+              <ul className="space-y-2 text-slate-400">
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Features</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Pricing</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Security</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Integrations</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Resources</h3>
+              <ul className="space-y-2 text-slate-400">
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Documentation</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Tutorials</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Blog</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Support</a></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-4">Company</h3>
+              <ul className="space-y-2 text-slate-400">
+                <li><a href="#" className="hover:text-white transition-colors duration-300">About</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Careers</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Contact</a></li>
+                <li><a href="#" className="hover:text-white transition-colors duration-300">Privacy</a></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-slate-400 text-sm">
+              © 2024 CopySync. All rights reserved.
+            </p>
+            <div className="flex space-x-6 mt-4 md:mt-0">
+              <a href="#" className="text-sm text-slate-400 hover:text-white transition-colors duration-300">Privacy Policy</a>
+              <a href="#" className="text-sm text-slate-400 hover:text-white transition-colors duration-300">Terms of Service</a>
+              <a href="#" className="text-sm text-slate-400 hover:text-white transition-colors duration-300">Cookie Policy</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
+```
